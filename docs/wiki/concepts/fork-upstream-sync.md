@@ -3,7 +3,7 @@ title: 汉化 fork 同步 upstream 的合并模式与特性保留清单
 type: concept
 tags: [fork, upstream, merge, i18n, workflow]
 created: 2026-09-26
-updated: 2026-12-03
+updated: 2026-12-13
 status: active
 ---
 
@@ -49,6 +49,13 @@ status: active
 - **本机 GCC 11 编 webrtc-sys 需 `-fpermissive`**：新 livekit rev 强制重编 C++ 源码，`virtual const Network* Network() const` 报 `changes meaning` 错误；用 `CXXFLAGS=-fpermissive` 构建（不要改仓库文件）。
 - **测试链接缺 `libX11-xcb.so`**：系统只装了 `libX11-xcb.so.1`，`cargo test` 链接 `scap` 时 `-lX11-xcb` 失败；用 `tmp/libshim/libX11-xcb.so → /usr/lib/x86_64-linux-gnu/libX11-xcb.so.1` 加 `LIBRARY_PATH` 即可，不需要改动仓库或安装系统包。
 - **上游新增测试与 fork 特性语义分歧 → 合并后测试失败**：二次合并带入的上游 `agent_servers` 测试（`test_load_session_replays_notifications_sent_before_response`、`v2_compaction_sdk_chunks_snapshots_and_historical_targeting`）期望上下文压缩完成后旧条目仍在，而 fork 的 `drop_compacted_entries`（内存回收特性）在 `Completed` 时丢弃被压缩区间，两者直接冲突。判定方法：回退到合并前 HEAD 复现同样失败 → 非本次合并引入；再 `git merge-base --is-ancestor <测试提交> <上次合并结果>` 定位带入轮次。此类失败不阻塞合并，但每次合并后跑 `cargo test -p agent_servers` 可见。
+- **上游把 GPUI 外置到独立仓库**：`2b464f8cac` 删除 `crates/gpui*` 等 415 个文件，workspace 的 `gpui`/`gpui_macros`/`gpui_platform` 等改为 `https://github.com/zed-industries/gpui` 的固定 rev。fork 的 gpui 源码无本地化改动；唯一 GPUI 侧修补（`gpui_windows/build.rs` 的 `where.exe` 多路径处理）随文件删除失效，新仓库的 `gpui_d3d11/build.rs` 已重写，合并时不要恢复源码目录。
+- **上游整体删除功能 × fork 汉化文件**：Inline Assistant 被 `d68056de83` 整体移除，fork 同文件有 `t!` 汉化；取删除，删掉模块引用与 locale 死键（`agent_ui.inline_assistant.*`、`terminal_view.*.inline_assist`、`zed.quick_action_bar.inline_assist`、`diagnostics.toolbar.inline_assist`），不要保留半套代码。
+- **CI typos 会扫 docs/wiki 与贡献者名单**：wiki 里的提交 hash（如 `4a55e434ba` 被拆出 `ba`）、账号 `red-blakTree`、`.gitignore` 的 `AGS_SDK` 会误报；`.config/typos.toml` 需 exclude `docs/wiki/`、`CONTRIBUTORS.md`，并把 `AGS` 加入 extend-words。
+- **remote_server 测试受宿主 `/etc/bash.bashrc` 污染**：5 个交互 shell 用例在宿主直跑失败；用 `bwrap --dev-bind / / --ro-bind tmp/empty-bashrc /etc/bash.bashrc` 提供干净 shell 环境后 15/15 通过。
+- **Postgres collab 测试可本地补齐**：Docker `postgres:16.6-bookworm` + `DATABASE_URL=postgres://postgres@localhost:5432/postgres`，`cargo test -p collab --test collab_tests postgres` 会自建 `zed-test-{随机}` 库并跑迁移。
+- **上游过滤 markdown source anchor**：`76de8c1660` 给 `RenderedLine` 加 `is_source_anchor` 并在 `visible_lines()` 过滤，复制文本不再带占位 U+200B；fork 的 KaTeX 文本断言要按上游语义改为无 ZWSP，避免把 fork 内部占位当成契约。
+- **上游原生通知重构**：`notify_with_sound` 去掉 `IconName` 参数，新增 `notify_for_action` 与 `ToolAuthorizationReceived`/`ElicitationResponded` 事件分支；冲突处取上游结构，文案保留 `t!`，删除被移除的 `agent_notification.rs` 与死键。
 - **上游把函数下沉到新 crate 模块 × fork 侧旧定义**：`open_output` / `show_error_toast` 从 `git_ui::git_panel` 移到 `git_ui_core::notifications`。自动合并会同时留下 fork 的旧函数与上游的 `pub(crate) use ...`，报 `E0255 名称重复定义`；解法是删掉旧函数与之配套的测试，只保留 `pub(crate) use` 重导出。
 - **上游换掉构造函数但 fork 汉化版仍在用**：连接通话挂断确认，上游改成 `window.prompt(PromptLevel::Warning, "...", None, &["Close window and hang up"], cx)`，fork 汉化版仍是 `PromptButton::new(t!(...))`。冲突解决取 fork 文案时，`gpui::{...}` 导入里必须仍有 `PromptButton`，否则 `E0433`。
 - **tooltip / 回调是 `Fn` 不是 `FnOnce`**：把上游写死的 `&'static str` 换成 `t!` 后，`Cow`/`SharedString` 被 `move` 进回调时只有第一次调用能取走，`Disclosure::tooltip`、`PopoverMenu` 等多次调用的闭包里要 `label.clone()`。
@@ -66,6 +73,13 @@ status: active
 - **本机跑测试固定 `LC_ALL=C LANG=C`**：`crates/git/src/blame.rs` 以 `"fatal: no such path"` 匹配 git stderr，`LANG=zh_CN.UTF-8` 下 git 输出「致命错误：…」，`test_blame_untracked_path_with_large_contents` 假失败（该用例来自上游 `58be7923cf`，`blame.rs` 与上游一致时属环境问题，不是回归）。
 - **webrtc-sys 预编译包下载不可续传**：`download_webrtc()` 每次先 `remove_dir_all(OUT_DIR/webrtc-<tag>/<triple>)` 再整包下载，中断即留空目录且下次重下。稳定做法：`curl -C - -x <proxy>` 断点续传 zip → 解压到 `target/webrtc-sdk/`（zip 根目录是 `linux-x64-release`）→ 构建时设 `LK_CUSTOM_WEBRTC=<abs>/target/webrtc-sdk/linux-x64-release` 跳过下载；C++ 侧仍需 `CXXFLAGS=-fpermissive`。
 - **确认「本轮是否引入未汉化文案」用计数对比**：对 merge 变动的 rs 文件，统计 `Label::new("…")`、`Tooltip::text("…")`、`SectionHeader("…")`、`.entry("…")`、`Button::new(id, "…")` 等模式里**未包 `t!` 的命中数**，与 `HEAD:<same file>` 比较；只有计数上升才是本轮引入，历史欠账不会被误报成回归。
+
+- **上游把 `TokenUsage` 用量字段包成 `Option<u64>`**：ACP SDK 5.8.0 后 `max_tokens` / `used_tokens` 变为 `Option`，fork 的自动压缩阈值判定（`auto_compact_threshold_reached`）与 token 圆环（`render_token_usage`）直读字段会 E0308/E0599/E0605。合并后先 `rg -n 'used_tokens|max_tokens' crates/acp_thread crates/agent_ui` 逐个改成先解出 `Option`；无窗口时只保留 `TokensUsed` 绝对阈值。
+- **`t!` 结果进 `Fn` 闭包要 `.clone()`**：调试器工具提示把英文换成 `t!` 后，`Cow` 被 `move` 进 tooltip 的 `Fn` 闭包报 E0507，须 `label.clone()`。
+- **自动合并保留一侧 `use` 列表会吞掉上游新增名**：`thread_view.rs` 的 `use crate::completion_provider::{...}` 取了 fork 版本，丢了上游新加的 `pluralize`，报 E0425；合并后对上游改过 `use` 的文件逐个核对新增名字是否在列。
+- **上游重写 Windows 安装/打包脚本 × fork 环境适配补丁**：`zed.iss` 被上游整份精简重写（fork 唯一改动 `RunOnceId` 已被上游新写法包含，取上游），但 `script/bundle-windows.ps1` 必须在新逻辑（`AppxManifest.xml.in` 模板替换、打包到 `appx\Zed.appx`）上重新套 fork 的「动态定位 `makeAppx.exe`」「动态定位 `Launch-VsDevShell`」「下载重试」补丁——上游又把 SDK 路径硬编码回 `10.0.26100.0`。
+- **上游把调试器面板工具栏按窄屏重排**：`debugger_panel.rs` 冲突块是整块布局重写（`<56000`），冲突内 8 处英文写死，做法是整块取上游再按既有 26 个 `debugger_ui.panel.*` 键重新套 `t!`，不要按冲突标记裁剪而丢方法。
+- **上游把安全弹窗加一条 bullet 并扩写文案**：`security_modal` 新增 `Dev containers from starting`、`review_settings` 文案加 `.devcontainer`；取 fork `t!` 结构后补新键并改两侧值。
 
 ## 特性保留清单（每次合并后逐项核对）
 

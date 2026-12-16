@@ -195,6 +195,13 @@ pub struct WorktreeSettingsContent {
     ///
     /// Default: expanded
     pub scan_symlinks: Option<ScanSymlinksSetting>,
+    /// The maximum size of a file that can be opened in the editor, in bytes.
+    ///
+    /// Larger files are not loaded, which prevents opening multi-gigabyte files from exhausting
+    /// memory and freezing the system. `0` disables the limit.
+    ///
+    /// Default: `536870912` (512 MiB)
+    pub max_file_size: Option<u64>,
 
     /// Maximum directory depth to eagerly index outside of git repositories;
     /// contents of directories at this depth or deeper are indexed on demand.
@@ -343,6 +350,14 @@ pub struct GlobalLspSettingsContent {
     /// Default: `20000`
     #[schemars(range(min = 1))]
     pub max_buffer_line_length: Option<u32>,
+    /// The maximum buffer size in bytes before language server features are disabled for the entire buffer.
+    ///
+    /// Buffers larger than this are opened as plain text: Zed does not detect their language,
+    /// so they are not parsed for syntax highlighting and are not registered with language servers.
+    /// This keeps memory use and open time bounded for very large files. Set to `0` to disable the limit.
+    ///
+    /// Default: `52428800` (50 MiB)
+    pub max_buffer_size: Option<u64>,
     /// Settings for language server notifications
     pub notifications: Option<LspNotificationSettingsContent>,
     /// Rules for rendering LSP semantic tokens.

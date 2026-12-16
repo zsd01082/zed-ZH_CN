@@ -485,6 +485,11 @@ pub enum Event {
     UpdatedRootRepoCommonDir {
         old: Option<Arc<SanitizedPath>>,
     },
+    /// The worktree root was moved. Entry paths are unchanged, but their
+    /// absolute paths now resolve against the new root.
+    UpdatedRootAbsPath {
+        old: Arc<SanitizedPath>,
+    },
     DeletedEntry(ProjectEntryId),
     /// The worktree root itself has been deleted (for single-file worktrees)
     Deleted,
@@ -1736,21 +1741,22 @@ impl LocalWorktree {
         let fs = self.fs.clone();
         let entry = self.refresh_entry(path.clone(), None, cx);
         let is_private = self.is_path_private(path.as_ref());
+        let max_file_size = self.settings.max_file_size;
 
         let this = cx.weak_entity();
         cx.background_spawn(async move {
-            // WARN: Temporary workaround for #27283.
-            //       We are not efficient with our memory usage per file, and use in excess of 64GB for a 10GB file
-            //       Therefore, as a temporary workaround to prevent system freezes, we just bail before opening a file
-            //       if it is too large
-            //       5GB seems to be more reasonable, peaking at ~16GB, while 6GB jumps up to >24GB which seems like a
-            //       reasonable limit
-            const FILE_SIZE_MAX: u64 = 6 * 1024 * 1024 * 1024; // 6GB
+            // 打开前按文件大小拦截：rope、语法树与语言服务器同步都会按全文占用内存，
+            // 几 GB 文件足以耗尽内存并冻结系统。`max_file_size == 0` 表示不限制。
             let metadata = fs.metadata(&abs_path).await?;
-            if let Some(metadata) = metadata.as_ref()
-                && metadata.len >= FILE_SIZE_MAX
+            if max_file_size > 0
+                && let Some(metadata) = metadata.as_ref()
+                && metadata.len >= max_file_size
             {
-                anyhow::bail!("File is too large to load");
+                anyhow::bail!(
+                    "File is too large to open: {} bytes (limit {} bytes set by `max_file_size`).                      Raise `max_file_size` in your settings to open it.",
+                    metadata.len,
+                    max_file_size
+                );
             }
             let (text, line_ending, encoding, has_bom) =
                 decode_file_text_to_rope(fs.as_ref(), &abs_path).await?;
@@ -2264,8 +2270,9 @@ impl LocalWorktree {
     pub fn update_abs_path_and_refresh(
         &mut self,
         new_path: Arc<SanitizedPath>,
-        cx: &Context<Worktree>,
+        cx: &mut Context<Worktree>,
     ) {
+        let old_path = self.snapshot.abs_path.clone();
         self.snapshot.git_repositories = Default::default();
         self.snapshot.ignores_by_parent_abs_path = Default::default();
         let root_name = new_path
@@ -2277,6 +2284,9 @@ impl LocalWorktree {
             });
         self.snapshot.update_abs_path(new_path, root_name);
         self.restart_background_scanners(cx);
+        if self.snapshot.abs_path != old_path {
+            cx.emit(Event::UpdatedRootAbsPath { old: old_path });
+        }
     }
     #[cfg(feature = "test-support")]
     pub fn set_defer_watch(&mut self, defer: bool, cx: &mut Context<Worktree>) {
