@@ -1,6 +1,6 @@
 ---
 type: index
-updated: 2026-12-10
+updated: 2026-12-20
 ---
 
 # Wiki 索引
@@ -12,13 +12,13 @@ updated: 2026-12-10
 
 - [智能体面板内置命令（/compact、/reload）](entities/agent-builtin-commands.md) — 内置命令由原生智能体公布并挂 Native 分类、`NativeRetryAction` 路由（内置名优先于同名技能/MCP）、`/reload` 不发起模型回合而刷新技能扫描/项目上下文/MCP 设置并写可关闭 notice、i18n 键与测试位置
 - [GitHub Wiki（对外文档页）](entities/github-wiki.md) — 首页 + 安装与更新 / 常见问题 / 汉化与贡献 / 发布流程四页 + `_Sidebar` 导航；中文页名相对链接、仓库文件绝对链接、事实来源与三处维护口径同步、`/wiki` 可达性校验
-- [README（本仓库对外说明）](entities/readme.md) — README 的章节顺序、事实口径（默认语言 zh-CN、70 分片 4065 键、四类议题表单、7 个发布产物）、顶部两行审查标记不可删、维护口径三处同步、链接与锚点校验方法
+- [README（本仓库对外说明）](entities/readme.md) — README 的章节顺序、事实口径（默认语言 zh-CN、70 分片 4054 键、四类议题表单、7 个发布产物）、顶部两行审查标记不可删、维护口径三处同步、链接与锚点校验方法
 
 ## 概念 concepts
 
 - [汉化 fork 同步 upstream 的合并模式与特性保留清单](concepts/fork-upstream-sync.md) — fetch 走 HTTPS、diff 判读陷阱、i18n×上游重构冲突解法、内部状态模型重构×fork 特性读旧字段、文案随模块迁移、上游新增测试×fork 特性语义分歧、PR 只开在 fork（上游 remote 无 push）、main 禁强推/禁删除且允许直推、特性保留清单
 - [汉化口径与批量替换工作流](concepts/i18n-localization-workflow.md) — 汉化/不汉化口径、mkplan+apply 批量流程、t! 返回类型适配、全量 clippy 门禁、未覆盖项
-- [fork 发布 release 的流程与版本号策略](concepts/fork-release-publishing.md) — v* 标签触发 release.yml、版本号由发布者指定且不落后上游正式版（`scripts/sync-upstream-version.py` + CI 三重校验）、三平台安装包（deb/exe/dmg）与 deb 打包要点、许可证门禁拦 AGPL（`pdf-render` 锁 1.3.0）、`verify_version` 需 runner token 避免 GitHub API 限流、deb 依赖测试夹具编译器不跟随 job 级 CC（clang-18 安装时机）、本地 Ubuntu 构建 Linux 安装包的可复现步骤（CRLF 脚本、版本化 clang/lld、CXX 强制传递、缺 dev 库软链），含 v1.27.0/v1.29.0/v1.29.1/v1.31.0/v1.32.0 发版记录、版本号超前时应用内更新说明以自建 GitHub Release 正文兜底、维护口径（汉化与打包之外尽量修 bug、官方已修复随合并同步、安装包随下个版本发布）、仓库功能开关（Issues/Wiki/Discussions）与开启方式、中文议题表单与 Discussions 分类配置、Wiki 首页创建限制、仓库角色与本仓贡献者口径（`.mailmap` + `CONTRIBUTORS.md`、`main --not upstream/main` 统计）
+- [fork 发布 release 的流程与版本号策略](concepts/fork-release-publishing.md) — v* 标签触发 release.yml、版本号由发布者指定且不落后上游正式版（`scripts/sync-upstream-version.py` + CI 三重校验）、三平台安装包（deb/exe/dmg）与 deb 打包要点、许可证门禁拦 AGPL（`pdf-render` 锁 1.3.0）、`verify_version` 需 runner token 避免 GitHub API 限流、deb 依赖测试夹具编译器不跟随 job 级 CC（clang-18 安装时机）、本地 Ubuntu 构建 Linux 安装包的可复现步骤（CRLF 脚本、版本化 clang/lld、CXX 强制传递、缺 dev 库软链），含 v1.27.0/v1.29.0/v1.29.1/v1.31.0/v1.32.0/v1.33.0 发版记录、版本号超前时应用内更新说明以自建 GitHub Release 正文兜底、维护口径（汉化与打包之外尽量修 bug、官方已修复随合并同步、安装包随下个版本发布）、仓库功能开关（Issues/Wiki/Discussions）与开启方式、中文议题表单与 Discussions 分类配置、Wiki 首页创建限制、仓库角色与本仓贡献者口径（`.mailmap` + `CONTRIBUTORS.md`、`main --not upstream/main` 统计）
 
 ## 源总结 sources
 
@@ -33,9 +33,11 @@ updated: 2026-12-10
 - [合并 upstream/main（2026-12-09，193 提交）](specs/upstream-merge-2026-12-09.md) — GPUI 外置、版本号保持 1.31.0、冲突消解与汉化补齐的验收标准与验证方式
 - [合并 upstream/main（2026-12-10，7 提交）](specs/upstream-merge-2026-12-10.md) — 移除 Inline Assistant、清理死键、版本保持 1.31.0 与补充验证（Postgres/remote_server/Actions/GUI）
 - [合并 upstream/main（2026-12-13，23 提交）](specs/upstream-merge-2026-12-13.md) — Windows 安装器重写、ACP 5.8.0 会话分叉、TokenUsage 改 Option、版本保持 1.32.0 的验收标准与验证方式
+- [合并 upstream/main（2026-12-20，53 提交）](specs/upstream-merge-2026-12-20.md) — GPUI 屏幕捕获外置、ACP v2 回溯、沙箱加固、registry UI 抽取、版本保持 1.32.0 的验收标准与验证方式
 - [大文件内存与卡顿：阈值以上以纯文本打开](specs/large-file-memory.md) — 问题陈述、成功与失败边界、三个检查点与集成测试验证方式，明确分页加载不属于本次验收
 - [分页只读大文件查看器（设计）](specs/large-file-viewer.md) — 数 GB 文件的分页查看方案：行索引、页缓存、虚拟列表与打开分发；标 draft，实现待立项
 - [发布 v1.32.0（版本号与上游最新正式 release 一致）](specs/release-v1.32.0.md) — 版本号取上游 stable 最新 release、发布前需用户确认、标签/清单/Release 三者一致与三平台产物验收
+- [发布 v1.33.0（版本号取上游最新正式 release）](specs/release-v1.33.0.md) — 版本号取上游 stable 最新 release、不取预发布、基线 ea378e1a69、76 个上游提交与 fork 修复/特性的验收标准与验证方式
 
 ## 查询沉淀 queries
 
@@ -61,4 +63,5 @@ updated: 2026-12-10
 - [2026-12-09 合并 upstream/main（193 提交）：GPUI 外置与汉化补齐](queries/upstream-merge-2026-12-09.md) — 上游 `9fa23a0cf0..4541b987df` 193 提交、843 文件；接受 GPUI 外置（`crates/gpui*` 删除，git rev 72729192）、33 个冲突路径的保留/取舍、新增 16 键与删除 2 个死键、5419 项测试通过；记录 markdown source anchor 过滤导致 KaTeX 复制断言去掉 ZWSP
 - [2026-12-10 合并 upstream/main（7 提交）：移除内联助手与 CI 修正](queries/upstream-merge-2026-12-10.md) — 上游 `4541b987df..1ca4abb38f` 7 提交、97 文件；Inline Assistant 整体删除并清 6 个死键、版本保持 1.31.0；typos 误报修正；Postgres collab 17 项、remote_server 干净环境 15 项、GUI 窗口启动均通过
 - [2026-12-13 合并 upstream/main（23 提交）：Windows 安装器重写、ACP 会话分叉与汉化补齐](queries/upstream-merge-2026-12-13.md) — 上游 `1ca4abb38f..42fb30949a` 23 提交、125 文件；7 处冲突（workflow 取删除、debugger 面板整块取上游重套 `t!`、`.iss` 取上游、`bundle-windows.ps1` 保留动态 SDK 定位）、TokenUsage 改 Option 的编译失败链、2 个新增键与 review 文案改值、版本保持 1.32.0
+- [2026-12-20 合并 upstream/main（53 提交）：GPUI 屏幕捕获外置、ACP v2 回溯与沙箱加固](queries/upstream-merge-2026-12-20.md) — 上游 `42fb30949a..ea378e1a69` 53 提交、329 文件；15 处冲突（workflow 取删除、registry UI 抽取后重套 `t!`、Plan 枚举改名、match_strings 新签名、AcpBetaFeatureFlag 导入）、31 个新死键清理、1394 项测试通过
 - [大文件内存排查：为什么不能按滚动分批加载](queries/large-file-memory.md) — 流式解码已存在但 rope 持全文；6 GiB 硬上限与 10 GB→64 GB 注释；语法树与 LSP 全文同步是倍数来源；新增 `global_lsp_settings.max_buffer_size`（默认 50 MiB）在三处拦截语言检测与 LSP，附未实测 RSS 与分页方案边界
